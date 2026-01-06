@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "B站稍后再看管理",
+  "version": "1.0",
+  "description": "自动清理已关注UP主的稍后再看内容，并每日随机观看关注UP主视频",
+  "permissions": ["cookies", "alarms", "storage"],
+  "host_permissions": [
+    "https://www.bilibili.com/*",
+    "https://api.bilibili.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.bilibili.com/watchlater/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
