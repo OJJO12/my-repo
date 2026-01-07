@@ -1,16 +1,68 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="UTF-8" />
     <style>
       body {
         width: 200px;
         padding: 10px;
+        font-family: sans-serif;
+      }
+      .option {
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+      }
+      label {
+        margin-left: 8px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
       }
     </style>
   </head>
   <body>
-    <label><input type="checkbox" id="autoDelete" /> check</label><br />
-    <label><input type="checkbox" id="dailyWatch" /> random </label>
+    <div class="option">
+      <input type="checkbox" id="autoDelete" />
+      <label for="autoDelete">自动清理已关注内容</label>
+    </div>
+    <div class="option">
+      <input type="checkbox" id="dailyWatch" />
+      <label for="dailyWatch">每日随机观看</label>
+    </div>
+
+    <div
+      class="actions"
+      style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px"
+    >
+      <button
+        id="randomWatchBtn"
+        style="
+          width: 100%;
+          padding: 8px;
+          background: #fb7299;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+        "
+      >
+        🎲 随机访问一位关注的UP主
+      </button>
+      <div
+        id="status"
+        style="
+          margin-top: 8px;
+          font-size: 12px;
+          color: #666;
+          text-align: center;
+          min-height: 1.2em;
+        "
+      ></div>
+    </div>
+
     <script src="popup.js"></script>
   </body>
 </html>

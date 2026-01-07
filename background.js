@@ -1,127 +1,136 @@
-// MD5 实现
+// MD5 实现 (修复了变量遮蔽导致的 TypeError)
 console.log("B站稍后再看助手 Background Service Worker 启动")
 
 const md5 = (function () {
-  function n(n, t) {
-    var r = (65535 & n) + (65535 & t)
-    return (((n >> 16) + (t >> 16) + (r >> 16)) << 16) | (65535 & r)
+  function safe_add(x, y) {
+    var lsw = (x & 0xffff) + (y & 0xffff)
+    var msw = (x >> 16) + (y >> 16) + (lsw >> 16)
+    return (msw << 16) | (lsw & 0xffff)
   }
-  function t(t, r, e, u, o, f) {
-    return n(((a = n(n(r, t), n(u, f))) << (c = o)) | (a >>> (32 - c)), e)
-    var a, c
+  function bit_rol(num, cnt) {
+    return (num << cnt) | (num >>> (32 - cnt))
   }
-  function r(n, t, r, e, u, o, f) {
-    return t((t & r) | (~t & e), n, t, u, o, f)
+  function md5_cmn(q, a, b, x, s, t) {
+    return safe_add(bit_rol(safe_add(safe_add(a, q), safe_add(x, t)), s), b)
   }
-  function e(n, t, r, e, u, o, f) {
-    return t((t & e) | (r & ~e), n, t, u, o, f)
+  function md5_ff(a, b, c, d, x, s, t) {
+    return md5_cmn((b & c) | (~b & d), a, b, x, s, t)
   }
-  function u(n, t, r, e, u, o, f) {
-    return t(t ^ r ^ e, n, t, u, o, f)
+  function md5_gg(a, b, c, d, x, s, t) {
+    return md5_cmn((b & d) | (c & ~d), a, b, x, s, t)
   }
-  function o(n, t, r, e, u, o, f) {
-    return t(r ^ (t | ~e), n, t, u, o, f)
+  function md5_hh(a, b, c, d, x, s, t) {
+    return md5_cmn(b ^ c ^ d, a, b, x, s, t)
   }
-  function f(f, a) {
-    ;(f = (function (n) {
-      for (
-        var t = ((n.length + 8) >> 6) + 1, r = Array(16 * t), e = 0;
-        e < 16 * t;
-        e++
-      )
-        r[e] = 0
-      for (e = 0; e < n.length; e++)
-        r[e >> 2] |= n.charCodeAt(e) << ((e % 4) * 8)
-      return (
-        (r[e >> 2] |= 128 << ((e % 4) * 8)), (r[16 * t - 2] = 8 * n.length), r
-      )
-    })(f)),
-      (a = a ? a : "")
-    for (
-      var c = 1732584193, i = -271733879, l = -1732584194, v = 271733878, d = 0;
-      d < f.length;
-      d += 16
-    ) {
-      var h = c,
-        g = i,
-        s = l,
-        A = v
-      ;(c = r(c, i, l, v, f[d + 0], 7, -680876936)),
-        (v = r(v, c, i, l, f[d + 1], 12, -389564586)),
-        (l = r(l, v, c, i, f[d + 2], 17, 606105819)),
-        (i = r(i, l, v, c, f[d + 3], 22, -1044525330)),
-        (c = r(c, i, l, v, f[d + 4], 7, -176418897)),
-        (v = r(v, c, i, l, f[d + 5], 12, 1200080426)),
-        (l = r(l, v, c, i, f[d + 6], 17, -1473231341)),
-        (i = r(i, l, v, c, f[d + 7], 22, -45705983)),
-        (c = r(c, i, l, v, f[d + 8], 7, 1770035416)),
-        (v = r(v, c, i, l, f[d + 9], 12, -1958414417)),
-        (l = r(l, v, c, i, f[d + 10], 17, -42063)),
-        (i = r(i, l, v, c, f[d + 11], 22, -1990404162)),
-        (c = r(c, i, l, v, f[d + 12], 7, 1804603682)),
-        (v = r(v, c, i, l, f[d + 13], 12, -40341101)),
-        (l = r(l, v, c, i, f[d + 14], 17, -1502002290)),
-        (i = r(i, l, v, c, f[d + 15], 22, 1236535329)),
-        (c = e(c, i, l, v, f[d + 1], 5, -165796510)),
-        (v = e(v, c, i, l, f[d + 6], 9, -1069501632)),
-        (l = e(l, v, c, i, f[d + 11], 14, 643717713)),
-        (i = e(i, l, v, c, f[d + 0], 20, -373897302)),
-        (c = e(c, i, l, v, f[d + 5], 5, -701558691)),
-        (v = e(v, c, i, l, f[d + 10], 9, 38016083)),
-        (l = e(l, v, c, i, f[d + 15], 14, -660478335)),
-        (i = e(i, l, v, c, f[d + 4], 20, -405537848)),
-        (c = e(c, i, l, v, f[d + 9], 5, 568446438)),
-        (v = e(v, c, i, l, f[d + 14], 9, -1019803690)),
-        (l = e(l, v, c, i, f[d + 3], 14, -187363961)),
-        (i = e(i, l, v, c, f[d + 8], 20, 1163531501)),
-        (c = e(c, i, l, v, f[d + 13], 5, -1444681467)),
-        (v = e(v, c, i, l, f[d + 2], 9, -51403784)),
-        (l = e(l, v, c, i, f[d + 7], 14, 1735328473)),
-        (i = e(i, l, v, c, f[d + 12], 20, -1926607734)),
-        (c = u(c, i, l, v, f[d + 5], 4, -378558)),
-        (v = u(v, c, i, l, f[d + 8], 11, -2022574463)),
-        (l = u(l, v, c, i, f[d + 11], 16, 1839030562)),
-        (i = u(i, l, v, c, f[d + 14], 23, -35309556)),
-        (c = u(c, i, l, v, f[d + 1], 4, -1530992060)),
-        (v = u(v, c, i, l, f[d + 4], 11, 1272893353)),
-        (l = u(l, v, c, i, f[d + 7], 16, -155497632)),
-        (i = u(i, l, v, c, f[d + 10], 23, -1094730640)),
-        (c = u(c, i, l, v, f[d + 13], 4, 681279174)),
-        (v = u(v, c, i, l, f[d + 0], 11, -358537222)),
-        (l = u(l, v, c, i, f[d + 3], 16, -722521979)),
-        (i = u(i, l, v, c, f[d + 6], 23, 76029189)),
-        (c = u(c, i, l, v, f[d + 9], 4, -640364487)),
-        (v = u(v, c, i, l, f[d + 12], 11, -421815835)),
-        (l = u(l, v, c, i, f[d + 15], 16, 530742520)),
-        (i = u(i, l, v, c, f[d + 2], 23, -995338651)),
-        (c = o(c, i, l, v, f[d + 0], 6, -198630844)),
-        (v = o(v, c, i, l, f[d + 7], 10, 1126891415)),
-        (l = o(l, v, c, i, f[d + 14], 15, -1416354905)),
-        (i = o(i, l, v, c, f[d + 5], 21, -57434055)),
-        (c = o(c, i, l, v, f[d + 12], 6, 1700485571)),
-        (v = o(v, c, i, l, f[d + 3], 10, -1894986606)),
-        (l = o(l, v, c, i, f[d + 10], 15, -1051523)),
-        (i = o(i, l, v, c, f[d + 1], 21, -2054922799)),
-        (c = o(c, i, l, v, f[d + 8], 6, 1873313359)),
-        (v = o(v, c, i, l, f[d + 15], 10, -30611744)),
-        (l = o(l, v, c, i, f[d + 6], 15, -1560198380)),
-        (i = o(i, l, v, c, f[d + 13], 21, 1309151649)),
-        (c = o(c, i, l, v, f[d + 4], 6, -145523070)),
-        (v = o(v, c, i, l, f[d + 11], 10, -1120210379)),
-        (l = o(l, v, c, i, f[d + 2], 15, 718787259)),
-        (i = o(i, l, v, c, f[d + 9], 21, -343485551)),
-        (c = n(c, h)),
-        (i = n(i, g)),
-        (l = n(l, s)),
-        (v = n(v, A))
+  function md5_ii(a, b, c, d, x, s, t) {
+    return md5_cmn(c ^ (b | ~d), a, b, x, s, t)
+  }
+
+  function binl_md5(x, len) {
+    x[len >> 5] |= 0x80 << len % 32
+    x[(((len + 64) >>> 9) << 4) + 14] = len
+    var a = 1732584193
+    var b = -271733879
+    var c = -1732584194
+    var d = 271733878
+    for (var i = 0; i < x.length; i += 16) {
+      var olda = a
+      var oldb = b
+      var oldc = c
+      var oldd = d
+      a = md5_ff(a, b, c, d, x[i + 0], 7, -680876936)
+      d = md5_ff(d, a, b, c, x[i + 1], 12, -389564586)
+      c = md5_ff(c, d, a, b, x[i + 2], 17, 606105819)
+      b = md5_ff(b, c, d, a, x[i + 3], 22, -1044525330)
+      a = md5_ff(a, b, c, d, x[i + 4], 7, -176418897)
+      d = md5_ff(d, a, b, c, x[i + 5], 12, 1200080426)
+      c = md5_ff(c, d, a, b, x[i + 6], 17, -1473231341)
+      b = md5_ff(b, c, d, a, x[i + 7], 22, -45705983)
+      a = md5_ff(a, b, c, d, x[i + 8], 7, 1770035416)
+      d = md5_ff(d, a, b, c, x[i + 9], 12, -1958414417)
+      c = md5_ff(c, d, a, b, x[i + 10], 17, -42063)
+      b = md5_ff(b, c, d, a, x[i + 11], 22, -1990404162)
+      a = md5_ff(a, b, c, d, x[i + 12], 7, 1804603682)
+      d = md5_ff(d, a, b, c, x[i + 13], 12, -40341101)
+      c = md5_ff(c, d, a, b, x[i + 14], 17, -1502002290)
+      b = md5_ff(b, c, d, a, x[i + 15], 22, 1236535329)
+      a = md5_gg(a, b, c, d, x[i + 1], 5, -165796510)
+      d = md5_gg(d, a, b, c, x[i + 6], 9, -1069501632)
+      c = md5_gg(c, d, a, b, x[i + 11], 14, 643717713)
+      b = md5_gg(b, c, d, a, x[i + 0], 20, -373897302)
+      a = md5_gg(a, b, c, d, x[i + 5], 5, -701558691)
+      d = md5_gg(d, a, b, c, x[i + 10], 9, 38016083)
+      c = md5_gg(c, d, a, b, x[i + 15], 14, -660478335)
+      b = md5_gg(b, c, d, a, x[i + 4], 20, -405537848)
+      a = md5_gg(a, b, c, d, x[i + 9], 5, 568446438)
+      d = md5_gg(d, a, b, c, x[i + 14], 9, -1019803690)
+      c = md5_gg(c, d, a, b, x[i + 3], 14, -187363961)
+      b = md5_gg(b, c, d, a, x[i + 8], 20, 1163531501)
+      a = md5_gg(a, b, c, d, x[i + 13], 5, -1444681467)
+      d = md5_gg(d, a, b, c, x[i + 2], 9, -51403784)
+      c = md5_gg(c, d, a, b, x[i + 7], 14, 1735328473)
+      b = md5_gg(b, c, d, a, x[i + 12], 20, -1926607734)
+      a = md5_hh(a, b, c, d, x[i + 5], 4, -378558)
+      d = md5_hh(d, a, b, c, x[i + 8], 11, -2022574463)
+      c = md5_hh(c, d, a, b, x[i + 11], 16, 1839030562)
+      b = md5_hh(b, c, d, a, x[i + 14], 23, -35309556)
+      a = md5_hh(a, b, c, d, x[i + 1], 4, -1530992060)
+      d = md5_hh(d, a, b, c, x[i + 4], 11, 1272893353)
+      c = md5_hh(c, d, a, b, x[i + 7], 16, -155497632)
+      b = md5_hh(b, c, d, a, x[i + 10], 23, -1094730640)
+      a = md5_hh(a, b, c, d, x[i + 13], 4, 681279174)
+      d = md5_hh(d, a, b, c, x[i + 0], 11, -358537222)
+      c = md5_hh(c, d, a, b, x[i + 3], 16, -722521979)
+      b = md5_hh(b, c, d, a, x[i + 6], 23, 76029189)
+      a = md5_hh(a, b, c, d, x[i + 9], 4, -640364487)
+      d = md5_hh(d, a, b, c, x[i + 12], 11, -421815835)
+      c = md5_hh(c, d, a, b, x[i + 15], 16, 530742520)
+      b = md5_hh(b, c, d, a, x[i + 2], 23, -995338651)
+      a = md5_ii(a, b, c, d, x[i + 0], 6, -198630844)
+      d = md5_ii(d, a, b, c, x[i + 7], 10, 1126891415)
+      c = md5_ii(c, d, a, b, x[i + 14], 15, -1416354905)
+      b = md5_ii(b, c, d, a, x[i + 5], 21, -57434055)
+      a = md5_ii(a, b, c, d, x[i + 12], 6, 1700485571)
+      d = md5_ii(d, a, b, c, x[i + 3], 10, -1894986606)
+      c = md5_ii(c, d, a, b, x[i + 10], 15, -1051523)
+      b = md5_ii(b, c, d, a, x[i + 1], 21, -2054922799)
+      a = md5_ii(a, b, c, d, x[i + 8], 6, 1873313359)
+      d = md5_ii(d, a, b, c, x[i + 15], 10, -30611744)
+      c = md5_ii(c, d, a, b, x[i + 6], 15, -1560198380)
+      b = md5_ii(b, c, d, a, x[i + 13], 21, 1309151649)
+      a = md5_ii(a, b, c, d, x[i + 4], 6, -145523070)
+      d = md5_ii(d, a, b, c, x[i + 11], 10, -1120210379)
+      c = md5_ii(c, d, a, b, x[i + 2], 15, 718787259)
+      b = md5_ii(b, c, d, a, x[i + 9], 21, -343485551)
     }
-    return Array.prototype.map
-      .call(new Uint8Array(new Uint32Array([c, i, l, v]).buffer), function (n) {
-        return (n < 16 ? "0" : "") + n.toString(16)
-      })
-      .join("")
+    return Array(a, b, c, d)
   }
-  return f
+  function rstr2binl(input) {
+    var output = Array(input.length >> 2)
+    for (var i = 0; i < output.length; i++) output[i] = 0
+    for (var i = 0; i < input.length * 8; i += 8)
+      output[i >> 5] |= (input.charCodeAt(i / 8) & 0xff) << i % 32
+    return output
+  }
+  function binl2rstr(input) {
+    var output = ""
+    for (var i = 0; i < input.length * 32; i += 8)
+      output += String.fromCharCode((input[i >> 5] >>> i % 32) & 0xff)
+    return output
+  }
+  function rstr2hex(input) {
+    var hex_tab = "0123456789abcdef"
+    var output = ""
+    var x
+    for (var i = 0; i < input.length; i++) {
+      x = input.charCodeAt(i)
+      output += hex_tab.charAt((x >>> 4) & 0x0f) + hex_tab.charAt(x & 0x0f)
+    }
+    return output
+  }
+  return function (s) {
+    return rstr2hex(binl2rstr(binl_md5(rstr2binl(s), s.length * 8)))
+  }
 })()
 
 // WBI 签名工具
@@ -245,11 +254,6 @@ async function getFollowingsList() {
     try {
       let url = `https://api.bilibili.com/x/relation/followings?vmid=${mid}&pn=${pn}&ps=${ps}`
 
-      // 如果有 WBI keys，尝试签名 (虽然 followings 接口可能不需要，但带上更稳妥)
-      // 注意：relation/followings 接口目前实际上不需要 WBI，但是为了防止未来变化和风控，
-      // 我们先使用标准请求。如果标准请求失败，可以考虑 WBI。
-      // 目前已知 x/relation/followings 不需要 WBI，但需要 Referer。
-
       // 添加随机延迟防止风控
       await new Promise((r) => setTimeout(r, Math.random() * 200 + 100))
 
@@ -268,7 +272,6 @@ async function getFollowingsList() {
         console.warn(
           `获取关注列表第 ${pn} 页失败: code=${data.code}, msg=${data.message}`
         )
-        // 如果是 -403 或 -101，可能是未登录或风控
         break
       }
 
@@ -280,7 +283,6 @@ async function getFollowingsList() {
 
       console.log(`已获取第 ${pn} 页关注列表，当前总数: ${followings.length}`)
 
-      // 如果获取数量少于 ps，说明是最后一页
       if (data.data.list.length < ps) break
 
       pn++
@@ -303,55 +305,31 @@ async function getFollowingsList() {
   return followings
 }
 
-// 每日随机观看
-async function randomWatch() {
-  const { dailyWatch } = await chrome.storage.sync.get("dailyWatch")
-  if (!dailyWatch) return
+// 每日随机观看 (支持手动触发)
+async function randomWatch(isManual = false) {
+  if (!isManual) {
+    const { dailyWatch } = await chrome.storage.sync.get("dailyWatch")
+    if (!dailyWatch) return { success: false, message: "功能未开启" }
+  }
 
   const followings = await getFollowingsList()
-  if (!followings.length) return
+  if (!followings.length) {
+    return isManual
+      ? { success: false, message: "未获取到关注列表" }
+      : undefined
+  }
 
+  // 随机抽取一个MID
   const randomMid = followings[Math.floor(Math.random() * followings.length)]
 
-  // 搜索接口通常需要 WBI
-  let queryParams = {
-    mid: randomMid,
-    ps: 1,
-    order: "pubdate",
-  }
-
-  if (wbiKeysCache.img_key && wbiKeysCache.sub_key) {
-    queryParams = WBI.encWbi(
-      queryParams,
-      wbiKeysCache.img_key,
-      wbiKeysCache.sub_key
-    )
-  }
-
-  const queryString = Object.keys(queryParams)
-    .map((k) => `${k}=${queryParams[k]}`)
-    .join("&")
-
+  // 直接打开该UP主的主页
   try {
-    const res = await fetch(
-      `https://api.bilibili.com/x/space/wbi/arc/search?${queryString}`, // 注意这里用了 wbi 路径
-      {
-        headers: {
-          Referer: "https://www.bilibili.com/",
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
-        credentials: "include",
-      }
-    )
-    const data = await res.json()
-    const video = data.data?.list?.vlist?.[0]
-    if (video)
-      chrome.tabs.create({
-        url: `https://www.bilibili.com/video/${video.bvid}`,
-      })
+    const url = `https://space.bilibili.com/${randomMid}`
+    chrome.tabs.create({ url: url })
+    return { success: true }
   } catch (err) {
-    console.error("随机观看失败:", err)
+    console.error("打开主页失败:", err)
+    return { success: false, message: err.message }
   }
 }
 
@@ -360,6 +338,10 @@ chrome.runtime.onMessage.addListener((req, sender, sendRes) => {
   if (req.type === "getFollowings") {
     getFollowingsList().then((followings) => sendRes({ followings }))
     return true // 异步响应
+  }
+  if (req.type === "triggerRandomWatch") {
+    randomWatch(true).then((res) => sendRes(res))
+    return true
   }
 })
 

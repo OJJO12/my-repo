@@ -1,6 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
   const autoDelete = document.getElementById("autoDelete")
   const dailyWatch = document.getElementById("dailyWatch")
+  const randomWatchBtn = document.getElementById("randomWatchBtn")
+  const statusDiv = document.getElementById("status")
 
   chrome.storage.sync.get(["autoDelete", "dailyWatch"], (data) => {
     autoDelete.checked = data.autoDelete ?? false
@@ -13,5 +15,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
   dailyWatch.addEventListener("change", () => {
     chrome.storage.sync.set({ dailyWatch: dailyWatch.checked })
+  })
+
+  randomWatchBtn.addEventListener("click", () => {
+    statusDiv.textContent = "正在抽取中..."
+    randomWatchBtn.disabled = true
+
+    chrome.runtime.sendMessage({ type: "triggerRandomWatch" }, (response) => {
+      randomWatchBtn.disabled = false
+      if (chrome.runtime.lastError) {
+        statusDiv.textContent = "出错: " + chrome.runtime.lastError.message
+        return
+      }
+
+      if (response && response.success) {
+        statusDiv.textContent = "已打开UP主主页"
+        setTimeout(() => {
+          statusDiv.textContent = ""
+        }, 3000)
+      } else {
+        statusDiv.textContent = response?.message || "抽取失败，请稍后重试"
+      }
+    })
   })
 })
