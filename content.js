@@ -3,6 +3,54 @@ let cachedFollowings = null
 let isProcessing = false
 let deletePromptElement = null
 
+// --- 随机观看功能逻辑 ---
+if (
+  window.location.host === "space.bilibili.com" &&
+  window.location.href.includes("bili_loose_random=true")
+) {
+  console.log("B站稍后再看助手：正在执行随机观看...")
+
+  const tryClickVideo = () => {
+    // 查找视频链接
+    // 适配新旧版空间页
+    const links = Array.from(document.querySelectorAll('a[href*="/video/BV"]'))
+      .filter((a) => !a.href.includes("#reply")) // 排除评论区链接
+      .filter((a) => a.innerText.trim().length > 0) // 必须有标题
+      // 排除一些侧边栏推荐
+      .filter((a) => {
+        const rect = a.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0
+      })
+
+    // 去重
+    const uniqueLinks = [...new Set(links.map((a) => a.href))]
+
+    if (uniqueLinks.length > 0) {
+      const randomLink =
+        uniqueLinks[Math.floor(Math.random() * uniqueLinks.length)]
+      console.log("找到视频，准备跳转:", randomLink)
+      window.location.href = randomLink
+      return true
+    }
+    return false
+  }
+
+  // 尝试多次，等待页面加载
+  let attempts = 0
+  const interval = setInterval(() => {
+    attempts++
+    if (tryClickVideo()) {
+      clearInterval(interval)
+    } else if (attempts > 40) {
+      // 20秒后放弃
+      clearInterval(interval)
+      console.log("未能找到视频链接")
+      alert("未能找到视频，可能是页面加载过慢或该UP主没有视频。")
+    }
+  }, 500)
+}
+
+// --- 稍后再看清理逻辑 ---
 // 防抖函数
 function debounce(func, wait) {
   let timeout
@@ -13,6 +61,9 @@ function debounce(func, wait) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  // 仅在稍后再看页面执行清理逻辑
+  if (!window.location.href.includes("watchlater")) return
+
   console.log("B站稍后再看插件已加载")
 
   // 检查扩展是否正常运行

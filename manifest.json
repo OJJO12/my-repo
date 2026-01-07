@@ -13,7 +13,8 @@
       "matches": [
         "https://www.bilibili.com/watchlater/*",
         "https://www.bilibili.com/list/watchlater*",
-        "https://www.bilibili.com/watchlater*"
+        "https://www.bilibili.com/watchlater*",
+        "https://space.bilibili.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_start"

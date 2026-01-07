@@ -333,6 +333,28 @@ async function randomWatch(isManual = false) {
   }
 }
 
+// 随机抽取一个视频
+async function randomVideo() {
+  const followings = await getFollowingsList()
+  if (!followings.length) {
+    return { success: false, message: "未获取到关注列表" }
+  }
+
+  // 1. 随机抽取一个UP主
+  const randomMid = followings[Math.floor(Math.random() * followings.length)]
+
+  // 2. 打开该UP主的投稿视频页，并带上标记参数
+  // 插件的 content.js 会检测这个参数，然后自动随机点击一个视频
+  try {
+    const url = `https://space.bilibili.com/${randomMid}/video?bili_loose_random=true`
+    chrome.tabs.create({ url: url })
+    return { success: true }
+  } catch (err) {
+    console.error("打开空间页失败:", err)
+    return { success: false, message: err.message }
+  }
+}
+
 // 消息监听
 chrome.runtime.onMessage.addListener((req, sender, sendRes) => {
   if (req.type === "getFollowings") {
@@ -341,6 +363,10 @@ chrome.runtime.onMessage.addListener((req, sender, sendRes) => {
   }
   if (req.type === "triggerRandomWatch") {
     randomWatch(true).then((res) => sendRes(res))
+    return true
+  }
+  if (req.type === "triggerRandomVideo") {
+    randomVideo().then((res) => sendRes(res))
     return true
   }
 })
