@@ -73,7 +73,7 @@ async function checkVideos() {
       ".video-card-reco", // 推荐流卡片
       ".bili-watch-later-item", // 稍后再看专用
       ".small-item", // 小卡片
-      'div[class*="card"]', // 泛用匹配
+      // 'div[class*="card"]', // 泛用匹配 - 移除以防误判
     ]
 
     // 收集所有可能的视频卡片
@@ -88,8 +88,14 @@ async function checkVideos() {
     // 去重 (根据 DOM 引用)
     videoItems = [...new Set(videoItems)]
 
+    // 过滤嵌套元素（防止父子元素同时被选中导致重复计数）
+    videoItems = videoItems.filter((item) => {
+      return !videoItems.some(
+        (parent) => parent !== item && parent.contains(item)
+      )
+    })
+
     if (videoItems.length === 0) {
-      // console.log('未找到视频卡片')
       return
     }
 
@@ -109,8 +115,8 @@ async function handleVideos(videoItems) {
   const toDeleteItems = []
 
   videoItems.forEach((item) => {
-    // 忽略已经标记为要删除的
-    if (item.dataset.biliToolChecked) return
+    // 即使已经标记过，也要重新检查（应对虚拟列表节点复用）
+    let shouldDelete = false
 
     // 尝试查找UP主链接
     // 1. 常规查找
@@ -130,25 +136,40 @@ async function handleVideos(videoItems) {
       }
     }
 
-    if (!upLink) return
+    if (upLink) {
+      // 提取 UID
+      const match =
+        upLink.href.match(/\/space\.bilibili\.com\/(\d+)/) ||
+        upLink.href.match(/\/space\/(\d+)/)
+      const upMid = match?.[1]
 
-    // 提取 UID
-    const match =
-      upLink.href.match(/\/space\.bilibili\.com\/(\d+)/) ||
-      upLink.href.match(/\/space\/(\d+)/)
-    const upMid = match?.[1]
+      if (upMid && cachedFollowings.includes(upMid)) {
+        shouldDelete = true
+      }
+    }
 
-    if (upMid && cachedFollowings.includes(upMid)) {
+    if (shouldDelete) {
       toDeleteItems.push(item)
       // 标记该元素已被选中，避免重复添加视觉效果
       item.dataset.biliToolChecked = "true"
       // 添加高亮效果方便用户预览
       item.style.opacity = "0.5"
       item.style.border = "2px solid #FB7299"
+    } else {
+      // 清除状态（针对虚拟列表复用）
+      if (item.dataset.biliToolChecked) {
+        delete item.dataset.biliToolChecked
+        item.style.opacity = ""
+        item.style.border = ""
+      }
     }
   })
 
-  if (toDeleteItems.length > 0) {
+  // 更新提示框
+  if (
+    toDeleteItems.length > 0 ||
+    (deletePromptElement && document.body.contains(deletePromptElement))
+  ) {
     console.log("发现需要删除的视频:", toDeleteItems.length)
     showDeletePrompt(toDeleteItems)
   }
