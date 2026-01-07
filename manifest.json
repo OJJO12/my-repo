@@ -10,8 +10,13 @@
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.bilibili.com/watchlater/*"],
-      "js": ["content.js"]
+      "matches": [
+        "https://www.bilibili.com/watchlater/*",
+        "https://www.bilibili.com/list/watchlater*",
+        "https://www.bilibili.com/watchlater*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
     }
   ],
   "background": {
