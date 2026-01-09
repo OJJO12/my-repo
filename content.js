@@ -280,55 +280,189 @@ function showDeletePrompt(items) {
     .getElementById("confirm-delete")
     .addEventListener("click", async () => {
       const btn = document.getElementById("confirm-delete")
-      btn.textContent = "清理中..."
+      btn.textContent = "准备中..."
       btn.disabled = true
 
-      // 重新获取所有标记的元素，防止遗漏
+      // 0. 尝试点击“批量管理”按钮
+      console.log("正在寻找“批量管理”按钮...")
+      const allButtons = Array.from(
+        document.querySelectorAll(
+          'button, div[role="button"], span[role="button"], .bili-btn'
+        )
+      )
+      const manageBtn = allButtons.find(
+        (b) => b.textContent.trim() === "批量管理"
+      )
+
+      if (manageBtn) {
+        console.log("找到“批量管理”按钮，点击进入批量模式")
+        manageBtn.click()
+        await new Promise((r) => setTimeout(r, 500)) // 等待界面刷新
+      } else {
+        console.log("未找到“批量管理”按钮，可能是已在编辑模式或无需点击")
+      }
+
+      // 重新获取所有标记的元素
       const allMarkedItems = document.querySelectorAll(
         '[data-bili-tool-checked="true"]'
       )
-      let deletedCount = 0
+      let selectedCount = 0
+      let manualDeletedCount = 0
 
+      // 1. 遍历并操作
       for (const item of allMarkedItems) {
-        // 查找删除按钮
-        // 稍后再看页面的删除按钮通常在 hover 菜单里，或者是一个 x 号
-        // 选择器可能：.btn-del, .close, .action-delete
-        const delBtn =
-          item.querySelector(
-            '.btn-del, .close, .action-delete, [class*="delete"], [class*="remove"]'
-          ) ||
-          // 有时候删除按钮在更多菜单里，这种情况比较复杂，先尝试直接找可见的删除按钮
-          // 如果是新版界面，可能需要模拟 hover
-          item.querySelector(".bili-video-card__action-btn")
+        try {
+          // 优先尝试勾选复选框
+          // 目标：找到控制勾选状态的那个 .bili-card-checkbox 容器
+          const checkboxContainer = item.querySelector(".bili-card-checkbox")
 
-        if (delBtn) {
-          delBtn.click()
-          deletedCount++
-          // 简单延迟，避免操作过快
+          if (checkboxContainer) {
+            console.log("找到复选框容器:", checkboxContainer)
+
+            // 检查是否已勾选 (根据用户提供的 class 变化)
+            const isChecked = checkboxContainer.classList.contains(
+              "bili-card-checkbox--checked"
+            )
+
+            if (!isChecked) {
+              console.log("执行勾选操作...")
+
+              // 策略：全方位点击
+              // 1. 点击容器本身
+              checkboxContainer.click()
+
+              // 2. 点击可能存在的遮罩层 (overlay)
+              const overlay = item.querySelector(".bili-card-checkbox-overlay")
+              if (overlay) {
+                console.log("点击遮罩层")
+                overlay.click()
+                // 模拟原生点击事件 (有时 .click() 不够)
+                overlay.dispatchEvent(
+                  new MouseEvent("click", {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window,
+                  })
+                )
+              }
+
+              // 3. 点击内部图标 (inner)
+              const inner = checkboxContainer.querySelector(
+                ".bili-card-checkbox__inner"
+              )
+              if (inner) inner.click()
+
+              selectedCount++
+            } else {
+              console.log("该项已勾选，跳过")
+              selectedCount++
+            }
+            continue // 成功处理，进入下一个
+          } else {
+            // 备选：如果没有找到标准容器，尝试找 overlay
+            const overlay = item.querySelector(".bili-card-checkbox-overlay")
+            if (overlay) {
+              console.log("未找到容器，直接点击遮罩层")
+              overlay.click()
+              selectedCount++
+              continue
+            }
+            // DEBUG: 打印找不到复选框时的 item 结构
+            console.log("❌ 未找到复选框。当前 Item HTML:", item.outerHTML)
+          }
+
+          // 如果没有复选框，回退到单个删除逻辑 (旧版或特殊卡片)
+          console.log("未找到复选框，尝试单个删除逻辑")
+
+          // 模拟悬停
+          item.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }))
+          item.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }))
           await new Promise((r) => setTimeout(r, 100))
 
-          // 如果有确认弹窗（部分旧版有），尝试点击确认
-          setTimeout(() => {
-            const confirmModalBtn = document.querySelector(
+          let delBtn = item.querySelector(
+            '.btn-del, .close, .action-delete, .bili-watch-later-item__close, [class*="delete"], [class*="remove"]'
+          )
+          if (!delBtn)
+            delBtn = item.querySelector('[title="移除"], [title="删除"]')
+
+          if (delBtn) {
+            delBtn.click()
+            manualDeletedCount++
+            // 确认弹窗
+            await new Promise((r) => setTimeout(r, 50))
+            const confirmBtn = document.querySelector(
               ".bili-modal__footer .primary, .modal-footer .btn-primary"
             )
-            if (confirmModalBtn) confirmModalBtn.click()
-          }, 50)
-        } else {
-          // 尝试寻找更多操作按钮
-          const moreBtn = item.querySelector(".more-btn, .action-more")
-          if (moreBtn) {
-            moreBtn.click() // 展开菜单
-            await new Promise((r) => setTimeout(r, 50))
-            const menuDel = document.querySelector(
-              ".dropdown-item-delete, .menu-item-delete"
+            if (confirmBtn) confirmBtn.click()
+          } else {
+            // 尝试更多菜单
+            const moreBtn = item.querySelector(
+              ".more-btn, .action-more, .bili-video-card__action--more, .iconfont.icon-more"
             )
-            if (menuDel) menuDel.click()
+            if (moreBtn) {
+              moreBtn.click()
+              await new Promise((r) => setTimeout(r, 200))
+              const menuItems = document.querySelectorAll(
+                ".dropdown-item, .bili-dropdown__item, .bili-menu-item"
+              )
+              for (let i = menuItems.length - 1; i >= 0; i--) {
+                if (
+                  menuItems[i].textContent.includes("删除") ||
+                  menuItems[i].textContent.includes("移除")
+                ) {
+                  menuItems[i].click()
+                  manualDeletedCount++
+                  break
+                }
+              }
+            }
           }
+        } catch (e) {
+          console.error("操作单个视频失败:", e)
         }
       }
 
-      btn.textContent = `已清理 ${deletedCount} 个`
+      // 2. 如果有勾选的视频，执行批量删除
+      if (selectedCount > 0) {
+        btn.textContent = `已选中 ${selectedCount} 个，正在删除...`
+        await new Promise((r) => setTimeout(r, 500)) // 等待底部栏
+
+        // 查找全局删除按钮
+        const potentialDeleteBtns = Array.from(
+          document.querySelectorAll('button, div[role="button"]')
+        )
+        // 过滤出含有“删除”且可见的按钮
+        const globalDelBtn = potentialDeleteBtns.reverse().find((b) => {
+          const text = b.textContent.trim()
+          return (
+            (text === "删除" || text.includes("删除(")) &&
+            b.offsetParent !== null
+          )
+        })
+
+        if (globalDelBtn) {
+          console.log("找到全局删除按钮，点击执行")
+          globalDelBtn.click()
+
+          // 最终确认
+          await new Promise((r) => setTimeout(r, 300))
+          const finalConfirm = document.querySelector(
+            ".bili-modal__footer .primary, .modal-footer .btn-primary, .bili-dialog__btn.confirm"
+          )
+          if (finalConfirm) finalConfirm.click()
+
+          btn.textContent = `清理完成`
+        } else {
+          console.log("未找到全局删除按钮")
+          btn.textContent = `已选中 ${selectedCount} 个，请手动点击删除`
+          return // 不自动关闭提示框
+        }
+      } else if (manualDeletedCount > 0) {
+        btn.textContent = `已清理 ${manualDeletedCount} 个`
+      } else {
+        btn.textContent = "未找到可清理项"
+      }
+
       setTimeout(() => {
         prompt.remove()
         deletePromptElement = null
